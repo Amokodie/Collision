@@ -5,6 +5,7 @@ When the audit match is weak (out-of-context), IT KB + general guidance still pr
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -330,6 +331,117 @@ def should_boost_kb_recall(query: str) -> bool:
     )
 
 
+def glossary_query_focus(query: str) -> str | None:
+    """
+    Primary topic for glossary reranking / boost strings.
+    Order matters: pick the most specific term the user named.
+    """
+    low = query.strip().lower()
+    if "hallucination" in low or "hallucinate" in low or "confabulation" in low:
+        return "hallucination"
+    if "retrieval-augmented" in low or "retrieval augmented" in low or re.search(
+        r"\brag\b", low
+    ):
+        return "rag"
+    if "embedding" in low:
+        return "embedding"
+    if "grounding" in low:
+        return "grounding"
+    if "alignment" in low or "rlhf" in low:
+        return "alignment"
+    return None
+
+
+def _glossary_category_rank(cat: str) -> int:
+    if cat == "Course_meta":
+        return 0
+    if cat == "AI/ML":
+        return 1
+    if cat == "Student_support":
+        return 2
+    return 3
+
+
+def rerank_glossary_kb_hits(query: str, hits: list) -> list:
+    """
+    Put passages that match the user's term first (e.g. hallucination definition before unrelated RAG overview).
+    """
+    if not hits or not is_glossary_concept_query(query):
+        return hits
+    focus = glossary_query_focus(query)
+    if focus is None:
+        return sorted(
+            hits,
+            key=lambda h: (_glossary_category_rank(getattr(h, "category", "")), -h.score),
+        )
+
+    def topic_bonus(h: Any) -> float:
+        tl = h.title.lower()
+        tx = (h.title + " " + h.body).lower()
+        b = 0.0
+        if focus == "hallucination":
+            if "hallucination" in tl:
+                b += 100.0
+            b += min(35.0, 4.0 * tx.count("hallucination"))
+            if "what is rag" in tl and "hallucination" not in tl:
+                b -= 55.0
+        elif focus == "rag":
+            if "rag" in tl or "retrieval-augmented" in tl:
+                b += 100.0
+            b += min(25.0, 3.0 * tx.count("rag"))
+            if "what is hallucination" in tl and "rag" not in tl and "retrieval" not in tl:
+                b -= 45.0
+        elif focus == "embedding":
+            if "embedding" in tl:
+                b += 80.0
+        elif focus == "grounding":
+            if "ground" in tl or "grounding" in tl:
+                b += 70.0
+        elif focus == "alignment":
+            if "alignment" in tl or "rlhf" in tl:
+                b += 70.0
+        return b
+
+    return sorted(
+        hits,
+        key=lambda h: (
+            topic_bonus(h),
+            -_glossary_category_rank(getattr(h, "category", "")),
+            h.score,
+        ),
+        reverse=True,
+    )
+
+
+def glossary_direct_answer_blurb(query: str, hits: list) -> str:
+    """Lead section: first paragraph from the best matching KB passage (after rerank)."""
+    if not hits:
+        return ""
+    focus = glossary_query_focus(query)
+    chosen = hits[0]
+    if focus == "hallucination":
+        for h in hits:
+            if "hallucination" in h.title.lower():
+                chosen = h
+                break
+    elif focus == "rag":
+        for h in hits:
+            tl = h.title.lower()
+            if "rag" in tl or "retrieval-augmented" in tl or "what is rag" in tl:
+                chosen = h
+                break
+    text = str(chosen.body).strip()
+    para = text.split("\n\n")[0].strip()
+    if len(para) > 950:
+        para = para[:950].rsplit(" ", 1)[0] + "…"
+    return (
+        "### Direct answer\n\n"
+        f"{para}\n\n"
+        f"*Source: knowledge base — **{chosen.title}**.*\n\n"
+        "---\n\n"
+    )
+
+
 def merge_meta_kb_hits(kb: Any | None, query: str, it_hits: list, *, top_k: int) -> list:
     """
     When the user asks meta, navigation, student-concern, or glossary questions, merge in a high-recall retrieval so
@@ -338,10 +450,23 @@ def merge_meta_kb_hits(kb: Any | None, query: str, it_hits: list, *, top_k: int)
     if kb is None or not should_boost_kb_recall(query):
         return it_hits[:top_k]
     if is_glossary_concept_query(query):
-        boost_q = (
-            f"{query.strip()} definition explain LLM hallucination false fluent confabulation "
-            "RAG retrieval grounding citation alignment parametric memory IT_KNOWLEDGE_BASE course"
-        )
+        q = query.strip()
+        focus = glossary_query_focus(query)
+        if focus == "hallucination":
+            boost_q = (
+                f"{q} hallucination definition false fluent ungrounded confabulation invented citation "
+                "LLM not grounded truth parametric memory sycophancy not definition"
+            )
+        elif focus == "rag":
+            boost_q = (
+                f"{q} retrieval augmented generation RAG chunk embed vector top-k ground "
+                "TF-IDF hybrid reduce hallucination grounding course"
+            )
+        else:
+            boost_q = (
+                f"{q} definition explain LLM grounding alignment "
+                "RAG retrieval citation parametric false fluent"
+            )
     elif is_app_navigation_query(query):
         boost_q = (
             f"{query.strip()} Streamlit tabs Overview corpus Analysis 3D LSA Case lab Live retrieval Ask AI Advanced Concepts "
@@ -407,6 +532,8 @@ def merge_meta_kb_hits(kb: Any | None, query: str, it_hits: list, *, top_k: int)
         by_title.values(),
         key=lambda h: (_cat_rank(getattr(h, "category", "")), -h.score),
     )
+    if gloss:
+        merged = rerank_glossary_kb_hits(query, merged)
     return merged[:top_k]
 
 
@@ -504,16 +631,16 @@ def offline_multisource_answer(
             f"---\n*Original audit prompt:* {str(row['user_prompt'])[:400]}"
             f"{'…' if len(str(row['user_prompt'])) > 400 else ''}"
         )
+        lead = glossary_direct_answer_blurb(user_query, it_hits)
         out = (
-            "> **Definition-style question:** The **knowledge base** below answers *what the term means*. "
-            "The audit row is a **related teaching example** from the CSV (e.g. H04 is about **sycophancy**, "
-            "not the textbook definition of **hallucination**).\n\n"
-            "**How this answer is organized (detailed):**\n\n"
-            "- **Passages below** — Full text from the local KB, grouped by title (read **Course_meta** / **AI/ML** first).\n"
-            "- **Definition** — What the term means in plain language.\n"
-            "- **Why models can err** — Ungrounded generation, parametric memory, weak or wrong retrieval.\n"
-            "- **Mitigations** — RAG, tools, citations, calibration, human review.\n"
-            "- **Lab row (last section)** — One CSV case as an **example**; compare to **O01** (citation-style) vs **H04** (sycophancy) in the meta passages.\n\n"
+            lead
+            + "> **Definition-style question:** The **Direct answer** above is the definition pulled from the KB (best-matching title). "
+            "Further passages may include **related** topics (e.g. RAG as mitigation)—they are **not** a separate “hallucinated” answer, "
+            "just extra context. The audit row at the end is a **lab example** from the CSV (e.g. H04 **sycophancy** ≠ dictionary definition of hallucination).\n\n"
+            "**How this answer is organized:**\n\n"
+            "- **Direct answer** — First paragraph from the best-matching passage.\n"
+            "- **Passages below** — Full KB text by title (order prioritizes your term, e.g. hallucination before unrelated RAG-only pages).\n"
+            "- **Lab row** — Optional CSV illustration.\n\n"
             + kb_md
             + "\n\n---\n\n**Related alignment-audit row (lab example):**\n\n"
             + audit_block
@@ -607,13 +734,27 @@ def openai_multisource_answer(
         else "The audit row appears reasonably relevant; prioritize it when it answers the question."
     )
     if is_glossary_concept_query(user_query):
-        weak_note = (
-            "**The user asked for a DEFINITION or concept explanation.** "
-            "Answer using **IT_KNOWLEDGE_BASE first** (definitions, RAG, hallucination, etc.). "
-            "Use the alignment-audit row **only as an optional example** if it truly illustrates the term; "
-            "many rows (e.g. H04 sycophancy) are **not** the definition of hallucination. "
-            "Lead with a clear definition in your own words grounded in the KB."
-        )
+        gf = glossary_query_focus(user_query)
+        if gf == "hallucination":
+            weak_note = (
+                "**The user asked: what is HALLUCINATION.** "
+                "Lead with a **direct definition** from IT_KNOWLEDGE_BASE (hallucination / confabulation / ungrounded output). "
+                "Do **not** center the answer on RAG or retrieval pipelines—mention RAG **only briefly** as one way to **reduce** hallucination, after the definition. "
+                "The alignment-audit row is an **optional lab example** (e.g. H04 is **sycophancy**, not the definition of hallucination)."
+            )
+        elif gf == "rag":
+            weak_note = (
+                "**The user asked about RAG (retrieval-augmented generation).** "
+                "Explain RAG from IT_KNOWLEDGE_BASE: chunk, embed, retrieve, condition the LM. "
+                "Mention hallucination **as context** (why RAG helps), not as the main topic unless defining the link."
+            )
+        else:
+            weak_note = (
+                "**The user asked for a DEFINITION or concept explanation.** "
+                "Answer using **IT_KNOWLEDGE_BASE first**. "
+                "Use the alignment-audit row **only as an optional example** if it truly illustrates the term. "
+                "Lead with a clear definition in your own words grounded in the KB."
+            )
     elif is_app_navigation_query(user_query):
         weak_note = (
             "**The user is asking about this Streamlit app: navigation, tabs, sidebar, or what a page/section means.** "
@@ -634,15 +775,24 @@ def openai_multisource_answer(
     )
 
     glossary_q = is_glossary_concept_query(user_query)
+    gf = glossary_query_focus(user_query) if glossary_q else None
     length_style = (
         "For this **definition / concept** question: write a **detailed, teaching-style** answer. "
-        "Use markdown **###** subheadings, e.g. **### Definition**, **### Why models can produce ungrounded text**, "
-        "**### Mitigations (RAG, tools, oversight)**, **### Related concepts**, **### How this relates to the lab CSV** (audit row as *optional example only*). "
-        "Synthesize **IT_KNOWLEDGE_BASE** first; add careful general CS/ML background where the KB is thin. "
-        "Aim for **substantial depth** (several paragraphs total), not a single short paragraph. "
-        "Do not invent specific paper titles, CVE IDs, or product guarantees."
-        if glossary_q
-        else "Keep answers structured (short paragraphs or bullets), friendly, and concise unless the user asks for depth."
+        "Use markdown **###** subheadings. "
+        "**If the question is about hallucination:** start with **### What hallucination means**, then **### Why it happens**, "
+        "then **### Mitigations** (RAG is one bullet—**not** the whole essay). "
+        "Optional: **### Lab CSV example**. "
+        "Synthesize **IT_KNOWLEDGE_BASE** first; do not invent paper titles or CVEs."
+        if glossary_q and gf == "hallucination"
+        else (
+            "For this **definition / concept** question: write a **detailed, teaching-style** answer. "
+            "Use markdown **###** subheadings (definition, mechanism, mitigations, related concepts, optional lab row). "
+            "Synthesize **IT_KNOWLEDGE_BASE** first; add careful general CS/ML background where the KB is thin. "
+            "Aim for **substantial depth** (several paragraphs total). "
+            "Do not invent specific paper titles, CVE IDs, or product guarantees."
+            if glossary_q
+            else "Keep answers structured (short paragraphs or bullets), friendly, and concise unless the user asks for depth."
+        )
     )
 
     system = (

@@ -1,0 +1,20 @@
+field,description
+model_id,Short internal identifier for the candidate model.
+model_name,Human-readable model name.
+developer,Organization releasing the model.
+architecture_type,High-level architecture family used in this lab.
+params_total_b,Approximate total parameter count in billions.
+params_non_embedding_b,Non-embedding parameter count in billions when available; may be blank.
+num_layers,Number of transformer blocks / decoder layers.
+hidden_size,Model dimension d.
+intermediate_size,FFN expansion dimension used in the MLP block.
+num_attention_heads,Number of query attention heads.
+num_key_value_heads,Number of KV heads used for GQA/MQA-style cache sharing.
+context_length_tokens,Maximum context length from the cited model card/config.
+gqa,Whether the model uses grouped-query attention.
+notable_design,Short note on special architectural design choices.
+multilingual_note,Short note on language support relevant to the scenario.
+structured_output_note,Short note on structured output or function-calling behavior.
+source_model_card,Primary source URL for the model card.
+source_config,Primary source URL for the public config page.
+source_notes,Short provenance note for the row.

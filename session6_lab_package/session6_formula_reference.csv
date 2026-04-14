@@ -1,0 +1,9 @@
+symbol_or_metric,formula_or_definition,why_it_matters
+head_dim,hidden_size / num_attention_heads,Needed for KV cache calculations and for interpreting attention shape.
+GQA group size,num_attention_heads / num_key_value_heads,Larger group size usually means less KV cache memory.
+Approx. FLOPs per generated token,≈ 2 × total_parameters,Coarse inference-cost estimate used in class for back-of-the-envelope comparison.
+KV cache bytes per token (batch=1),2 × num_layers × num_key_value_heads × head_dim × bytes_per_element,Captures inference memory growth from cached keys and values.
+KV cache memory at context T,KV_cache_bytes_per_token × T,Shows why longer context can become a deployment bottleneck.
+"Attention score elements (per layer, batch=1)",num_attention_heads × T^2,Highlights the quadratic scaling pressure of full attention with sequence length.
+Attention parameter approximation per layer,2d^2 + 2d(n_kv × head_dim),Useful for charting parameter breakdown under GQA.
+FFN parameter approximation per layer (SwiGLU-style),3 × d × intermediate_size,Shows why FFN usually dominates parameter count.
