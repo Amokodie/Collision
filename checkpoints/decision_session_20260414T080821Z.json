@@ -1,0 +1,10 @@
+{
+  "timestamp_utc": "20260414T080821Z",
+  "session_id": "session",
+  "summary": {
+    "decision": "escalate_to_human",
+    "reason": "tool compute_pc failed 3 times",
+    "last_tool": "compute_pc",
+    "last_error": "synthetic"
+  }
+}

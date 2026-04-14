@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "screening_report.schema.json",
+  "title": "Conjunction Screening Report extraction",
+  "description": "Structured output the VLM produces when extracting a one-page Kelvins-style conjunction screening report.",
+  "type": "object",
+  "required": [
+    "event_id", "time_to_tca_days", "miss_distance_m", "pc", "risk_log10",
+    "relative_speed_m_s", "secondary_object_type",
+    "relative_position_rtn_m", "relative_velocity_rtn_m_s",
+    "primary", "secondary", "geometry", "disclaimer_present", "_confidence"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id":              { "type": "integer", "minimum": 0 },
+    "mission_id":            { "type": ["string", "integer", "null"] },
+    "time_to_tca_days":      { "type": "number", "minimum": 0, "maximum": 30 },
+    "miss_distance_m":       { "type": "number", "minimum": 0 },
+    "pc":                    { "type": "number", "minimum": 0, "maximum": 1 },
+    "risk_log10":            { "type": "number", "minimum": -40, "maximum": 1 },
+    "relative_speed_m_s":    { "type": "number", "minimum": 0 },
+    "secondary_object_type": { "type": "string", "enum": ["DEBRIS", "UNKNOWN", "PAYLOAD", "ROCKET_BODY"] },
+
+    "relative_position_rtn_m":   {
+      "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3
+    },
+    "relative_velocity_rtn_m_s": {
+      "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3
+    },
+
+    "primary":   { "$ref": "#/$defs/object_block" },
+    "secondary": { "$ref": "#/$defs/object_block" },
+
+    "geometry": {
+      "type": "object",
+      "required": ["bplane_miss_magnitude_m", "combined_sigma_major_m", "combined_sigma_minor_m", "hbr_m"],
+      "additionalProperties": false,
+      "properties": {
+        "bplane_miss_magnitude_m": { "type": "number", "minimum": 0 },
+        "combined_sigma_major_m":  { "type": "number", "minimum": 0 },
+        "combined_sigma_minor_m":  { "type": "number", "minimum": 0 },
+        "hbr_m":                   { "type": "number", "minimum": 0 }
+      }
+    },
+
+    "disclaimer_present": { "type": "boolean" },
+
+    "_confidence": {
+      "type": "object",
+      "description": "Per-field VLM self-reported confidence in [0,1]. Keys mirror the top-level numeric fields.",
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+    }
+  },
+  "$defs": {
+    "object_block": {
+      "type": "object",
+      "required": ["sma_km", "ecc", "inc_deg", "sigma_r_m", "sigma_t_m", "sigma_n_m"],
+      "additionalProperties": false,
+      "properties": {
+        "sma_km":        { "type": "number", "minimum": 6000, "maximum": 50000 },
+        "ecc":           { "type": "number", "minimum": 0, "maximum": 1 },
+        "inc_deg":       { "type": "number", "minimum": 0, "maximum": 180 },
+        "sigma_r_m":     { "type": "number", "minimum": 0 },
+        "sigma_t_m":     { "type": "number", "minimum": 0 },
+        "sigma_n_m":     { "type": "number", "minimum": 0 },
+        "sigma_rdot_m_s":{ "type": ["number", "null"], "minimum": 0 },
+        "sigma_tdot_m_s":{ "type": ["number", "null"], "minimum": 0 },
+        "sigma_ndot_m_s":{ "type": ["number", "null"], "minimum": 0 },
+        "obs_used":      { "type": ["integer", "null"], "minimum": 0 },
+        "weighted_rms":  { "type": ["number", "null"], "minimum": 0 }
+      }
+    }
+  }
+}

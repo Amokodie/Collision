@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+raw_data_2015-2019/cleanup_cdm_history_2015-2019.csv

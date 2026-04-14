@@ -1,0 +1,10 @@
+{
+  "timestamp_utc": "20260414T080547Z",
+  "session_id": "session",
+  "summary": {
+    "event_id": 1796,
+    "decision": "no_maneuver",
+    "rationale": "Catalogued Pc low; inflation does not cross threshold.",
+    "catalogued_pc": 1e-30
+  }
+}

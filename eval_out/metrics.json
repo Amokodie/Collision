@@ -1,0 +1,39 @@
+{
+  "events": [
+    1719,
+    1951,
+    1796
+  ],
+  "v1": {
+    "mean_cell_accuracy": 0.9073464912280702,
+    "mean_structure_f1": 0.9869386294507067,
+    "mean_calibration_mae": 0.12,
+    "mean_latency_ms": 72.2845666653787
+  },
+  "v2": {
+    "mean_cell_accuracy": 1.0,
+    "mean_structure_f1": 1.0,
+    "mean_calibration_mae": 0.05000000000000002,
+    "mean_latency_ms": 60.829966668582834
+  },
+  "lift_v2_over_v1_pct": 10.21148036253776,
+  "agent": {
+    "success_rate": 1.0,
+    "mean_steps": 5.333333333333333,
+    "mean_latency_ms": 75.17820000066422,
+    "mean_cost_usd": 0.09799999999999999,
+    "decisions": [
+      "maneuver",
+      "maneuver",
+      "no_maneuver"
+    ]
+  },
+  "targets": {
+    "cell_accuracy": 0.9,
+    "structure_f1": 0.85,
+    "agent_success": 1.0,
+    "mean_steps": 6,
+    "mean_cost_usd": 0.2,
+    "mean_latency_s": 30
+  }
+}

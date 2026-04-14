@@ -1,0 +1,10 @@
+{
+  "timestamp_utc": "20260414T084123Z",
+  "session_id": "session",
+  "summary": {
+    "event_id": 1951,
+    "decision": "maneuver",
+    "rationale": "Catalogued risk elevated; untracked debris inflation confirms action.",
+    "catalogued_pc": 0.0004448000000000002
+  }
+}

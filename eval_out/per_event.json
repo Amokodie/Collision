@@ -1,0 +1,141 @@
+[
+  {
+    "event_id": 1719,
+    "v1": {
+      "variant": "v1",
+      "ok": true,
+      "latency_ms": 77.1249999961583,
+      "cell_accuracy": 0.90625,
+      "n_correct": 29,
+      "n_total": 32,
+      "structure_f1": 0.9855072463768115,
+      "structure_precision": 1.0,
+      "structure_recall": 0.9714285714285714,
+      "calibration_mae": 0.09,
+      "overall_confidence": 0.85,
+      "per_field_errors": [
+        "relative_position_rtn_m.1",
+        "relative_position_rtn_m.2",
+        "primary.weighted_rms"
+      ]
+    },
+    "v2": {
+      "variant": "v2",
+      "ok": true,
+      "latency_ms": 61.77390000084415,
+      "cell_accuracy": 1.0,
+      "n_correct": 32,
+      "n_total": 32,
+      "structure_f1": 1.0,
+      "structure_precision": 1.0,
+      "structure_recall": 1.0,
+      "calibration_mae": 0.05000000000000002,
+      "overall_confidence": 0.9,
+      "per_field_errors": []
+    },
+    "agent": {
+      "steps": 6,
+      "thoughts": 6,
+      "errors": 0,
+      "iterations": 6,
+      "halt_reason": "agent called log_decision",
+      "decision": "maneuver",
+      "latency_ms": 74.81210000696592,
+      "est_cost_usd": 0.10799999999999998,
+      "trace_len": 19
+    }
+  },
+  {
+    "event_id": 1951,
+    "v1": {
+      "variant": "v1",
+      "ok": true,
+      "latency_ms": 71.2712999957148,
+      "cell_accuracy": 0.8947368421052632,
+      "n_correct": 34,
+      "n_total": 38,
+      "structure_f1": 0.9876543209876543,
+      "structure_precision": 1.0,
+      "structure_recall": 0.975609756097561,
+      "calibration_mae": 0.18000000000000002,
+      "overall_confidence": 0.85,
+      "per_field_errors": [
+        "miss_distance_m",
+        "relative_position_rtn_m.1",
+        "relative_position_rtn_m.2",
+        "primary.weighted_rms"
+      ]
+    },
+    "v2": {
+      "variant": "v2",
+      "ok": true,
+      "latency_ms": 60.921399999642745,
+      "cell_accuracy": 1.0,
+      "n_correct": 38,
+      "n_total": 38,
+      "structure_f1": 1.0,
+      "structure_precision": 1.0,
+      "structure_recall": 1.0,
+      "calibration_mae": 0.05000000000000002,
+      "overall_confidence": 0.9,
+      "per_field_errors": []
+    },
+    "agent": {
+      "steps": 6,
+      "thoughts": 6,
+      "errors": 0,
+      "iterations": 6,
+      "halt_reason": "agent called log_decision",
+      "decision": "maneuver",
+      "latency_ms": 77.5800999981584,
+      "est_cost_usd": 0.10799999999999998,
+      "trace_len": 19
+    }
+  },
+  {
+    "event_id": 1796,
+    "v1": {
+      "variant": "v1",
+      "ok": true,
+      "latency_ms": 68.45740000426304,
+      "cell_accuracy": 0.9210526315789473,
+      "n_correct": 35,
+      "n_total": 38,
+      "structure_f1": 0.9876543209876543,
+      "structure_precision": 1.0,
+      "structure_recall": 0.975609756097561,
+      "calibration_mae": 0.09,
+      "overall_confidence": 0.85,
+      "per_field_errors": [
+        "relative_position_rtn_m.1",
+        "relative_position_rtn_m.2",
+        "primary.weighted_rms"
+      ]
+    },
+    "v2": {
+      "variant": "v2",
+      "ok": true,
+      "latency_ms": 59.7946000052616,
+      "cell_accuracy": 1.0,
+      "n_correct": 38,
+      "n_total": 38,
+      "structure_f1": 1.0,
+      "structure_precision": 1.0,
+      "structure_recall": 1.0,
+      "calibration_mae": 0.05000000000000002,
+      "overall_confidence": 0.9,
+      "per_field_errors": []
+    },
+    "agent": {
+      "steps": 4,
+      "thoughts": 4,
+      "errors": 0,
+      "iterations": 4,
+      "halt_reason": "agent called log_decision",
+      "decision": "no_maneuver",
+      "latency_ms": 73.14239999686833,
+      "est_cost_usd": 0.078,
+      "trace_len": 13
+    }
+  }
+]
